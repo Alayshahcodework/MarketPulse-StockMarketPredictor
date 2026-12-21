@@ -61,7 +61,7 @@ def analyze_stock():
 
     explanation = (
         f"The heuristic score for {analysis['company']} leans {prediction['direction']} "
-        f"({prediction['confidence']:.0f}% signal strength). Inputs: RSI {indicators['rsi']:.1f}, "
+        f"({prediction['confidence']:.1f}% confidence). Inputs: RSI {indicators['rsi']:.1f}, "
         f"MACD {indicators['macd']:.2f}, volume change {indicators['volume_change']:.1f}%, "
         f"last-day move {indicators['momentum']:.2f}%. This is a rule-based score, not a trained forecast."
     )
