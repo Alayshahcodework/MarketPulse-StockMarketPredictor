@@ -1,0 +1,19 @@
+# Render Blueprint for the MarketPulse Flask API.
+# Render dashboard: New > Blueprint > pick this repo. The frontend is deployed separately on Vercel.
+services:
+  - type: web
+    name: marketpulse-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # gunicorn also reads backend/gunicorn.conf.py (binds to $PORT, 120s timeout).
+    startCommand: gunicorn app:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.7
+      # Your Vercel URL, e.g. https://marketpulse.vercel.app (no trailing slash).
+      # Comma-separate several origins if needed. Render asks for the value on first deploy.
+      - key: FRONTEND_URL
+        sync: false
