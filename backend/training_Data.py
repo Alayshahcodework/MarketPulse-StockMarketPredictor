@@ -1,5 +1,8 @@
 """
-Trains the LogisticRegressionPredictor model used in model_service.py.
+Experimental: trains a LogisticRegression on the same features model_service.py uses.
+
+Note: the running app does NOT load trained_model.pkl yet. The API still uses the
+heuristic score in model_service.py. This script is for experimenting offline.
 
 Run this file directly to:
   1. Download historical price data for a list of stocks
@@ -10,8 +13,8 @@ Run this file directly to:
   6. Print accuracy so you know if it's actually better than a coin flip
   7. Save the trained model to trained_model.pkl
 
-Usage:
-    python train_model.py
+Usage (from the backend/ folder):
+    python training_Data.py
 """
 
 import numpy as np
@@ -67,6 +70,9 @@ def build_features_for_symbol(symbol: str, period: str = "5y") -> pd.DataFrame:
     if data is None or data.empty:
         print(f"  Skipping {symbol}: no data returned")
         return pd.DataFrame()
+    # Recent yfinance versions return (Price, Ticker) MultiIndex columns even for one symbol.
+    if isinstance(data.columns, pd.MultiIndex):
+        data.columns = data.columns.get_level_values(0)
 
     close = data["Close"].astype(float)
     volume = data["Volume"].astype(float)
@@ -84,13 +90,19 @@ def build_features_for_symbol(symbol: str, period: str = "5y") -> pd.DataFrame:
 
     # Label: did the price close higher the NEXT trading day?
     # shift(-1) pulls tomorrow's price back to today's row.
-    df["target"] = (close.shift(-1) > close).astype(int)
+    # The last row has no "tomorrow", so its label is left as NaN and dropped below
+    # (a plain .astype(int) would silently label it 0).
+    next_close = close.shift(-1)
+    df["target"] = (next_close > close).astype(float).where(next_close.notna())
     df["symbol"] = symbol
 
     # Drop rows with NaN -- these come from the rolling windows needing a
     # few days of history before they can produce a real number, plus the
-    # very last row, which has no "tomorrow" to label.
-    return df.dropna()
+    # very last row. Zero-volume days make volume_change infinite, which
+    # LogisticRegression rejects, so treat those as missing too.
+    df = df.replace([np.inf, -np.inf], np.nan).dropna()
+    df["target"] = df["target"].astype(int)
+    return df
 
 
 def build_training_set(symbols: list) -> pd.DataFrame:
