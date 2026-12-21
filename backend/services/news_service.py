@@ -26,6 +26,11 @@ class NewsSentimentService:
         return {
             "symbol": symbol,
             "tone": tone,
+            "score": score,
             "headline_count": len(headlines),
-            "summary": f"Recent headlines for {symbol} are leaning {tone.lower()} with a balanced mix of sentiment and momentum cues.",
+            "method": "keyword match",
+            "summary": (
+                f"A simple keyword scan of {len(headlines)} sample headline(s) for {symbol} reads {tone.lower()}. "
+                "The headlines are placeholders, not live news."
+            ),
         }
